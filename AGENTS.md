@@ -31,6 +31,7 @@ The author writes the code (model, tokenizer, weight loading, generation) by han
 
 ## Layout
 
+- `src/`: the author's hand-written code (on the test import path through `pythonpath` in `pyproject.toml`).
 - `tests/`: tests, written by the assistant against `transformers`.
 - `models/`, `runs/`: downloaded model files and outputs. Git-ignored; never commit them.
 

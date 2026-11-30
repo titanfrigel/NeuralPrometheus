@@ -27,6 +27,7 @@ explicit = true
 
 [tool.pytest]
 testpaths = ["tests"]
+pythonpath = ["src"]
 markers = ["slow: needs downloaded SmolLM2 files in models/"]
 
 [dependency-groups]
