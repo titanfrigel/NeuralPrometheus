@@ -16,7 +16,7 @@ A hand-written Llama-style model in Python and PyTorch that runs SmolLM2 and rep
 
 ## The rule
 
-The author writes the code (model, tokenizer, weight loading, generation) by hand. Assistants do not write or rewrite it. They may explain, review and point out bugs, and they write tests and docs when asked. The README states this at the top; keep it true.
+The author writes the code (model, tokenizer, weight loading, generation) by hand. Assistants do not write or rewrite it. They may explain, review and point out bugs, and they write tests and docs when asked. The exception is `src/prometheus/config.py`, written by an assistant at the author's request. Any other exception needs the author's explicit request. The README states this at the top, listing every assistant-written part; keep it true.
 
 ## Stack
 
