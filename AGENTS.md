@@ -20,18 +20,19 @@ The author writes the code (model, tokenizer, weight loading, generation) by han
 
 ## Stack
 
-- Python 3.15 and uv (`.python-version`, `uv.lock` committed; `tool.uv.package = false`).
+- Python 3.15 and uv (`.python-version`, `uv.lock` committed). The project is an installable package built with `uv_build`: `uv sync` installs `src/prometheus` into `.venv` in editable mode, so `import prometheus` works in scripts and tests.
 - `torch` 2.15: the CUDA 13.2 build on Windows, the CPU build on Linux, selected per platform in `pyproject.toml`.
 - Development only: `transformers` (the parity reference) and `pytest`.
 
 ## Commands
 
 - `uv sync`: create or update the environment.
+- `uv run python -m prometheus`: run the package's `__main__.py`.
 - `uv run pytest`: run the tests. Tests marked `slow` need SmolLM2 files in `models/`.
 
 ## Layout
 
-- `src/`: the author's hand-written code (on the test import path through `pythonpath` in `pyproject.toml`).
+- `src/prometheus/`: the author's hand-written code, one package.
 - `tests/`: tests, written by the assistant against `transformers`.
 - `models/`, `runs/`: downloaded model files and outputs. Git-ignored; never commit them.
 

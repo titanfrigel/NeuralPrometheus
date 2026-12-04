@@ -6,8 +6,12 @@ dependencies = [
     "torch>=2.15.0",
 ]
 
-[tool.uv]
-package = false
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "prometheus"
 
 [tool.uv.sources]
 torch = [
@@ -27,7 +31,6 @@ explicit = true
 
 [tool.pytest]
 testpaths = ["tests"]
-pythonpath = ["src"]
 markers = ["slow: needs downloaded SmolLM2 files in models/"]
 
 [dependency-groups]
