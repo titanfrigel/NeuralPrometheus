@@ -18,6 +18,8 @@ A hand-written Llama-style model in Python and PyTorch that runs SmolLM2 and rep
 
 The author writes the code (model, tokenizer, weight loading, generation) by hand. Assistants do not write or rewrite it. They may explain, review and point out bugs, and they write tests and docs when asked. The exception is `src/prometheus/config.py`, written by an assistant at the author's request. Any other exception needs the author's explicit request. The README states this at the top, listing every assistant-written part; keep it true.
 
+Hand-written means built from tensor primitives. Code in `src/prometheus/` uses from `torch.nn` only `Module`, `Parameter` and `ModuleList`, never `torch.nn.functional`, another `torch.nn` member, torch's top-level layer functions (`torch.rms_norm`, `torch.layer_norm`, `torch.embedding`, `torch.dropout` and the like), `torch.ops` or `torch._C`, and never imports `transformers` or `tokenizers`. Tensor operations (`@`, `exp`, `rsqrt`, `softmax`, `cat`, indexing, `topk`, `multinomial`, ...) are allowed. `tests/test_handwritten.py` enforces this.
+
 ## Stack
 
 - Python 3.15 and uv (`.python-version`, `uv.lock` committed). The project is an installable package built with `uv_build`: `uv sync` installs `src/prometheus` into `.venv` in editable mode, so `import prometheus` works in scripts and tests.
