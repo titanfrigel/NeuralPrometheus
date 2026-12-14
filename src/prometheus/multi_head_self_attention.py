@@ -1,7 +1,7 @@
 import torch
 import math
 from torch import nn, Tensor
-from prometheus.config import ModelConfig
+from prometheus.model_config import ModelConfig
 from prometheus.linear import Linear
 from prometheus.rotary_embedding import apply_rope
 

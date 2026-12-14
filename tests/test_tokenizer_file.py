@@ -6,10 +6,10 @@ from typing import Any
 import pytest
 from tokenizers import Tokenizer
 
-from prometheus.tokenizer_file import (
-    TokenizerFileError,
-    load_tokenizer_file,
-    parse_tokenizer_file,
+from prometheus.tokenizer_data import (
+    TokenizerDataError,
+    load_tokenizer_data,
+    parse_tokenizer_data,
 )
 
 
@@ -55,7 +55,7 @@ def _smollm2() -> dict[str, Any]:
 
 def test_parses_smollm2_structure() -> None:
     raw = _smollm2()
-    data = parse_tokenizer_file(raw)
+    data = parse_tokenizer_data(raw)
 
     assert data.vocab == raw["model"]["vocab"]
     assert data.merges == [("Ġ", "t"), ("h", "e"), ("Ġt", "he")]
@@ -65,14 +65,14 @@ def test_parses_smollm2_structure() -> None:
 def test_vocab_matches_tokenizers() -> None:
     raw = _smollm2()
     reference = Tokenizer.from_str(json.dumps(raw))
-    assert parse_tokenizer_file(raw).vocab == reference.get_vocab(with_added_tokens=True)
+    assert parse_tokenizer_data(raw).vocab == reference.get_vocab(with_added_tokens=True)
 
 
 def test_accepts_merges_written_as_lists() -> None:
     raw = _smollm2()
-    expected = parse_tokenizer_file(raw).merges
+    expected = parse_tokenizer_data(raw).merges
     raw["model"]["merges"] = [["Ġ", "t"], ["h", "e"], ["Ġt", "he"]]
-    assert parse_tokenizer_file(raw).merges == expected
+    assert parse_tokenizer_data(raw).merges == expected
 
 
 def _set(*path: Any) -> Callable[[dict[str, Any]], None]:
@@ -122,19 +122,19 @@ def _set(*path: Any) -> Callable[[dict[str, Any]], None]:
 def test_rejects(edit: Callable[[dict[str, Any]], None], message: str) -> None:
     raw = _smollm2()
     edit(raw)
-    with pytest.raises(TokenizerFileError, match=message):
-        parse_tokenizer_file(raw)
+    with pytest.raises(TokenizerDataError, match=message):
+        parse_tokenizer_data(raw)
 
 
 def test_rejects_non_object() -> None:
-    with pytest.raises(TokenizerFileError, match="must be a dict"):
-        parse_tokenizer_file([])
+    with pytest.raises(TokenizerDataError, match="must be a dict"):
+        parse_tokenizer_data([])
 
 
 def test_load_reads_utf8(tmp_path: Path) -> None:
     path = tmp_path / "tokenizer.json"
     path.write_text(json.dumps(_smollm2(), ensure_ascii=False), encoding="utf-8")
-    assert load_tokenizer_file(path) == parse_tokenizer_file(_smollm2())
+    assert load_tokenizer_data(path) == parse_tokenizer_data(_smollm2())
 
 
 @pytest.mark.parametrize(
@@ -144,11 +144,11 @@ def test_load_reads_utf8(tmp_path: Path) -> None:
 def test_load_errors_name_the_file(tmp_path: Path, content: bytes, message: str) -> None:
     path = tmp_path / "tokenizer.json"
     path.write_bytes(content)
-    with pytest.raises(TokenizerFileError, match=message) as error:
-        load_tokenizer_file(path)
+    with pytest.raises(TokenizerDataError, match=message) as error:
+        load_tokenizer_data(path)
     assert str(path) in str(error.value)
 
 
 def test_load_missing_file(tmp_path: Path) -> None:
-    with pytest.raises(TokenizerFileError, match="cannot read"):
-        load_tokenizer_file(tmp_path / "missing.json")
+    with pytest.raises(TokenizerDataError, match="cannot read"):
+        load_tokenizer_data(tmp_path / "missing.json")

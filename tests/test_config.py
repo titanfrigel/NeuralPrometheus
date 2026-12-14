@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 from transformers import LlamaConfig
 
-from prometheus.config import ConfigError, ModelConfig, load_config, parse_config
+from prometheus.model_config import ModelConfigError, ModelConfig, load_model_config, parse_config
 
 # The fields of SmolLM2's config.json files that differ between sizes; see _smollm2().
 _SIZES = {
@@ -104,7 +104,7 @@ def test_explicit_head_dim_wins() -> None:
     ],
 )
 def test_unsupported_variant_is_rejected(key: str, value: Any) -> None:
-    with pytest.raises(ConfigError, match=key):
+    with pytest.raises(ModelConfigError, match=key):
         parse_config(_smollm2() | {key: value})
 
 
@@ -116,7 +116,7 @@ def test_unsupported_variant_is_rejected(key: str, value: Any) -> None:
 def test_missing_required_field_is_rejected(key: str) -> None:
     raw = _smollm2()
     del raw[key]
-    with pytest.raises(ConfigError, match=f"missing required field {key}"):
+    with pytest.raises(ModelConfigError, match=f"missing required field {key}"):
         parse_config(raw)
 
 
@@ -138,52 +138,52 @@ def test_missing_required_field_is_rejected(key: str) -> None:
     ],
 )
 def test_bad_value_is_rejected(key: str, value: Any) -> None:
-    with pytest.raises(ConfigError, match=key):
+    with pytest.raises(ModelConfigError, match=key):
         parse_config(_smollm2() | {key: value})
 
 
 def test_heads_must_divide_hidden_size() -> None:
-    with pytest.raises(ConfigError, match="divisible by num_attention_heads"):
+    with pytest.raises(ModelConfigError, match="divisible by num_attention_heads"):
         parse_config(_smollm2() | {"num_attention_heads": 7})
 
 
 def test_kv_heads_must_divide_heads() -> None:
-    with pytest.raises(ConfigError, match="divisible by num_key_value_heads"):
+    with pytest.raises(ModelConfigError, match="divisible by num_key_value_heads"):
         parse_config(_smollm2() | {"num_key_value_heads": 2})
 
 
 def test_head_dim_must_be_even() -> None:
-    with pytest.raises(ConfigError, match="head_dim must be even"):
+    with pytest.raises(ModelConfigError, match="head_dim must be even"):
         parse_config(_smollm2() | {"head_dim": 63})
 
 
 def test_non_object_is_rejected() -> None:
-    with pytest.raises(ConfigError, match="expected a JSON object"):
+    with pytest.raises(ModelConfigError, match="expected a JSON object"):
         parse_config([1, 2, 3])
 
 
 def test_load_config_reads_a_file(tmp_path) -> None:
     path = tmp_path / "config.json"
     path.write_text(json.dumps(_smollm2()), encoding="utf-8")
-    assert load_config(path) == parse_config(_smollm2())
+    assert load_model_config(path) == parse_config(_smollm2())
 
 
 def test_load_config_reports_invalid_json_with_the_path(tmp_path) -> None:
     path = tmp_path / "config.json"
     path.write_text("{not json", encoding="utf-8")
-    with pytest.raises(ConfigError, match="invalid JSON") as info:
-        load_config(path)
+    with pytest.raises(ModelConfigError, match="invalid JSON") as info:
+        load_model_config(path)
     assert str(path) in str(info.value)
 
 
 def test_load_config_reports_a_missing_file(tmp_path) -> None:
-    with pytest.raises(ConfigError, match="cannot read"):
-        load_config(tmp_path / "missing.json")
+    with pytest.raises(ModelConfigError, match="cannot read"):
+        load_model_config(tmp_path / "missing.json")
 
 
 def test_load_config_prefixes_validation_errors_with_the_path(tmp_path) -> None:
     path = tmp_path / "config.json"
     path.write_text(json.dumps(_smollm2() | {"rope_scaling": {"factor": 2}}), encoding="utf-8")
-    with pytest.raises(ConfigError, match="rope_scaling") as info:
-        load_config(path)
+    with pytest.raises(ModelConfigError, match="rope_scaling") as info:
+        load_model_config(path)
     assert str(info.value).startswith(str(path))

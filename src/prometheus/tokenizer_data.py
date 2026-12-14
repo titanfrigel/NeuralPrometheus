@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 
-class TokenizerFileError(ValueError):
+class TokenizerDataError(ValueError):
     """A `tokenizer.json` that is malformed or describes a tokenizer this project does not implement."""
 
 
@@ -50,22 +50,22 @@ _REQUIRED_PRE_TOKENIZERS: list[dict[str, Any]] = [
 ]
 
 
-def load_tokenizer_file(path: str | Path) -> TokenizerData:
+def load_tokenizer_data(path: str | Path) -> TokenizerData:
     """Read and parse a `tokenizer.json` file."""
     path = Path(path)
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except OSError as error:
-        raise TokenizerFileError(f"{path}: cannot read: {error}") from error
+        raise TokenizerDataError(f"{path}: cannot read: {error}") from error
     except ValueError as error:  # invalid JSON or invalid UTF-8
-        raise TokenizerFileError(f"{path}: invalid JSON: {error}") from error
+        raise TokenizerDataError(f"{path}: invalid JSON: {error}") from error
     try:
-        return parse_tokenizer_file(raw)
-    except TokenizerFileError as error:
-        raise TokenizerFileError(f"{path}: {error}") from error
+        return parse_tokenizer_data(raw)
+    except TokenizerDataError as error:
+        raise TokenizerDataError(f"{path}: {error}") from error
 
 
-def parse_tokenizer_file(raw: Any) -> TokenizerData:
+def parse_tokenizer_data(raw: Any) -> TokenizerData:
     """Validate a parsed `tokenizer.json` object and build a `TokenizerData` from it."""
     raw = _typed(raw, dict, "tokenizer.json")
     _check_values(raw, _REQUIRED_VALUES, "")
@@ -88,7 +88,7 @@ def _check_pre_tokenizer(value: Any) -> None:
     _check_values(pre_tokenizer, {"type": "Sequence"}, "pre_tokenizer.")
     steps = _typed(pre_tokenizer.get("pretokenizers"), list, "pre_tokenizer.pretokenizers")
     if len(steps) != len(_REQUIRED_PRE_TOKENIZERS):
-        raise TokenizerFileError(
+        raise TokenizerDataError(
             f"pre_tokenizer must have {len(_REQUIRED_PRE_TOKENIZERS)} steps, got {len(steps)}"
         )
     for i, (step, required) in enumerate(zip(steps, _REQUIRED_PRE_TOKENIZERS)):
@@ -99,12 +99,12 @@ def _check_pre_tokenizer(value: Any) -> None:
 def _parse_vocab(value: Any) -> dict[str, int]:
     vocab = _typed(value, dict, "model.vocab")
     if not vocab:
-        raise TokenizerFileError("model.vocab is empty")
+        raise TokenizerDataError("model.vocab is empty")
     for token, token_id in vocab.items():
         _typed(token_id, int, f"model.vocab[{token!r}]")
     # Ids index the rows of the embedding matrix, so they must be exactly 0 .. len(vocab) - 1.
     if set(vocab.values()) != set(range(len(vocab))):
-        raise TokenizerFileError(f"model.vocab ids must be unique and cover 0 to {len(vocab) - 1}")
+        raise TokenizerDataError(f"model.vocab ids must be unique and cover 0 to {len(vocab) - 1}")
     return vocab
 
 
@@ -118,14 +118,14 @@ def _parse_merges(value: Any, vocab: dict[str, int]) -> list[tuple[str, str]]:
             or len(pair) != 2
             or not all(isinstance(part, str) and part for part in pair)
         ):
-            raise TokenizerFileError(f"model.merges[{i}] must be a pair of tokens, got {entry!r}")
+            raise TokenizerDataError(f"model.merges[{i}] must be a pair of tokens, got {entry!r}")
         left, right = pair
         for token in (left, right, left + right):
             if token not in vocab:
-                raise TokenizerFileError(f"model.merges[{i}]: {token!r} is not in the vocabulary")
+                raise TokenizerDataError(f"model.merges[{i}]: {token!r} is not in the vocabulary")
         merges.append((left, right))
     if len(set(merges)) != len(merges):
-        raise TokenizerFileError("model.merges contains duplicate pairs")
+        raise TokenizerDataError("model.merges contains duplicate pairs")
     return merges
 
 
@@ -138,9 +138,9 @@ def _parse_special_tokens(value: Any, vocab: dict[str, int]) -> dict[str, int]:
         content = _typed(token.get("content"), str, f"{name}.content")
         token_id = _typed(token.get("id"), int, f"{name}.id")
         if not content:
-            raise TokenizerFileError(f"{name}.content is empty")
+            raise TokenizerDataError(f"{name}.content is empty")
         if vocab.get(content) != token_id:
-            raise TokenizerFileError(
+            raise TokenizerDataError(
                 f"{name}: {content!r} has id {token_id}, but {vocab.get(content)} in model.vocab"
             )
         special_tokens[content] = token_id
@@ -152,11 +152,11 @@ def _check_values(raw: dict[str, Any], required: dict[str, Any], prefix: str) ->
     for key, expected in required.items():
         value = raw.get(key) if key == "type" else raw.get(key, expected)
         if value != expected or type(value) is not type(expected):
-            raise TokenizerFileError(f"{prefix}{key} must be {expected!r}, got {value!r}")
+            raise TokenizerDataError(f"{prefix}{key} must be {expected!r}, got {value!r}")
 
 
 def _typed[T](value: Any, expected: type[T], name: str) -> T:
     # An exact type check, because bool is a subclass of int in Python.
     if type(value) is not expected:
-        raise TokenizerFileError(f"{name} must be a {expected.__name__}, got {type(value).__name__}")
+        raise TokenizerDataError(f"{name} must be a {expected.__name__}, got {type(value).__name__}")
     return value

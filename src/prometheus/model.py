@@ -1,5 +1,5 @@
 import torch
-from prometheus.config import ModelConfig
+from prometheus.model_config import ModelConfig
 from torch import Tensor, nn
 from prometheus.layer import Layer
 from prometheus.rms_norm import RMSNorm

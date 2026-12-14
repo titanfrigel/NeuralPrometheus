@@ -1,5 +1,5 @@
 from torch import nn, Tensor
-from prometheus.config import ModelConfig
+from prometheus.model_config import ModelConfig
 from prometheus.rms_norm import RMSNorm
 from prometheus.swiglu import SwiGLU
 from prometheus.multi_head_self_attention import MultiHeadSelfAttention

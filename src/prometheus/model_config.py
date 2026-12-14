@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 
-class ConfigError(ValueError):
+class ModelConfigError(ValueError):
     """A `config.json` that is malformed or describes a model this project does not implement."""
 
 
@@ -43,33 +43,33 @@ _REQUIRED_VALUES: dict[str, Any] = {
 }
 
 
-def load_config(path: str | Path) -> ModelConfig:
+def load_model_config(path: str | Path) -> ModelConfig:
     """Read and parse a `config.json` file."""
     path = Path(path)
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except OSError as error:
-        raise ConfigError(f"{path}: cannot read: {error}") from error
+        raise ModelConfigError(f"{path}: cannot read: {error}") from error
     except json.JSONDecodeError as error:
-        raise ConfigError(f"{path}: invalid JSON: {error}") from error
+        raise ModelConfigError(f"{path}: invalid JSON: {error}") from error
     try:
         return parse_config(raw)
-    except ConfigError as error:
-        raise ConfigError(f"{path}: {error}") from error
+    except ModelConfigError as error:
+        raise ModelConfigError(f"{path}: {error}") from error
 
 
 def parse_config(raw: Any) -> ModelConfig:
     """Validate a parsed `config.json` object and build a `ModelConfig` from it."""
     if not isinstance(raw, dict):
-        raise ConfigError(f"expected a JSON object, got {type(raw).__name__}")
+        raise ModelConfigError(f"expected a JSON object, got {type(raw).__name__}")
 
     for key, expected in _REQUIRED_VALUES.items():
         value = raw.get(key, expected)
         if value != expected or type(value) is not type(expected):
-            raise ConfigError(f"{key} must be {expected!r}, got {value!r}")
+            raise ModelConfigError(f"{key} must be {expected!r}, got {value!r}")
     architectures = raw.get("architectures", ["LlamaForCausalLM"])
     if architectures != ["LlamaForCausalLM"]:
-        raise ConfigError(f"architectures must be ['LlamaForCausalLM'], got {architectures!r}")
+        raise ModelConfigError(f"architectures must be ['LlamaForCausalLM'], got {architectures!r}")
 
     hidden_size = _positive_int(raw, "hidden_size")
     num_heads = _positive_int(raw, "num_attention_heads")
@@ -78,23 +78,23 @@ def parse_config(raw: Any) -> ModelConfig:
     if "head_dim" in raw and raw["head_dim"] is not None:
         head_dim = _positive_int(raw, "head_dim")
     elif hidden_size % num_heads != 0:
-        raise ConfigError(
+        raise ModelConfigError(
             f"hidden_size ({hidden_size}) must be divisible by num_attention_heads ({num_heads})"
         )
     else:
         head_dim = hidden_size // num_heads
 
     if num_heads % num_kv_heads != 0:
-        raise ConfigError(
+        raise ModelConfigError(
             f"num_attention_heads ({num_heads}) must be divisible by "
             f"num_key_value_heads ({num_kv_heads})"
         )
     if head_dim % 2 != 0:
-        raise ConfigError(f"head_dim must be even for rotary embeddings, got {head_dim}")
+        raise ModelConfigError(f"head_dim must be even for rotary embeddings, got {head_dim}")
 
     tie_embeddings = raw.get("tie_word_embeddings", False)
     if not isinstance(tie_embeddings, bool):
-        raise ConfigError(f"tie_word_embeddings must be a boolean, got {tie_embeddings!r}")
+        raise ModelConfigError(f"tie_word_embeddings must be a boolean, got {tie_embeddings!r}")
 
     return ModelConfig(
         vocab_size=_positive_int(raw, "vocab_size"),
@@ -114,17 +114,17 @@ def parse_config(raw: Any) -> ModelConfig:
 def _positive_int(raw: dict[str, Any], key: str, default: int | None = None) -> int:
     value = raw.get(key, default)
     if value is None:
-        raise ConfigError(f"missing required field {key}")
+        raise ModelConfigError(f"missing required field {key}")
     # bool is a subclass of int in Python, so True would otherwise pass as 1.
     if type(value) is not int or value <= 0:
-        raise ConfigError(f"{key} must be a positive integer, got {value!r}")
+        raise ModelConfigError(f"{key} must be a positive integer, got {value!r}")
     return value
 
 
 def _positive_float(raw: dict[str, Any], key: str) -> float:
     if key not in raw:
-        raise ConfigError(f"missing required field {key}")
+        raise ModelConfigError(f"missing required field {key}")
     value = raw[key]
     if type(value) not in (int, float) or not value > 0:
-        raise ConfigError(f"{key} must be a positive number, got {value!r}")
+        raise ModelConfigError(f"{key} must be a positive number, got {value!r}")
     return float(value)
