@@ -28,12 +28,10 @@ class Generator():
 
         load_model(self.llm, f"{path}/model.safetensors")
 
-    def generate(self, prompt: str, max_new_tokens: int = 100) -> str:
+    def generate(self, prompt: str, sampler: Sampler, max_new_tokens: int = 100) -> str:
         input_tokens = self.tokenizer.encode(prompt)
 
         tokens = torch.tensor([input_tokens]) # (1, number of tokens)
-
-        sampler = Sampler(temperature=0.8, top_k=50, top_p=0.9)
 
         end_tokens = {self.tokenizer.special_tokens["<|endoftext|>"], self.tokenizer.special_tokens["<|im_end|>"]}
 
