@@ -23,3 +23,7 @@ A Llama-style language model written in Python and PyTorch that runs the SmolLM2
 ## Next step
 
 A KV cache: keep the keys and values of past tokens, so that each new token no longer recomputes the whole text.
+
+## License
+
+[MIT](LICENSE)
